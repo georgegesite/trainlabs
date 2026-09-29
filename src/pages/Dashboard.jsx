@@ -46,7 +46,7 @@ export default function Dashboard() {
     <div>
       <div className="page-header">
         <div className="dash-eyebrow label">Welcome to</div>
-        <h1 className="dash-title">TriPace<br />Training Hub</h1>
+        <h1 className="dash-title">TrainLab<br />Training Hub</h1>
         <p>Your all-in-one toolkit for running and triathlon performance. Pick a tool below to get started.</p>
       </div>
 
