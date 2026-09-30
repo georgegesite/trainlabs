@@ -72,7 +72,7 @@ export default function HeartRateZones() {
                 onChange={e => setAge(e.target.value)}
                 min={10} max={100}
               />
-              <div className="input-hint">Uses Tanaka formula: HRmax = 208 − 0.7 × age</div>
+              <div className="input-hint">Uses Nes (or HUNT) formula: HRmax = 211 − 0.64 × age</div>
             </div>
           ) : (
             <div className="input-group">

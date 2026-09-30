@@ -26,7 +26,7 @@ export default function App() {
         <div className="sidebar-brand">
           <span className="brand-icon">◈</span>
           <div>
-            <div className="brand-name">TriPace</div>
+            <div className="brand-name">TrainLab</div>
             <div className="brand-sub">Training Laboratory</div>
           </div>
         </div>
