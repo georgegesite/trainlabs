@@ -1,6 +1,23 @@
 import { useState } from 'react'
 import { calcVDOT, trainingPaces, fmtPace, parseTime, DISTANCES } from '../utils/jackDaniels.js'
-import './PaceGenerator.css'
+import {
+  Button,
+  Card,
+  ErrorMsg,
+  Field,
+  Label,
+  PageHeader,
+  Select,
+  TextInput,
+} from '../components/ui.jsx'
+
+const ZONE_TEXT = [
+  'text-[#60a5fa]',
+  'text-[#34d399]',
+  'text-[#fbbf24]',
+  'text-[#fb923c]',
+  'text-[#f87171]',
+]
 
 export default function PaceGenerator() {
   const [distance, setDistance] = useState('5K')
@@ -29,108 +46,112 @@ export default function PaceGenerator() {
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Pace Generator</h1>
-        <p>
-          Enter a recent race result to calculate your VDOT and Jack Daniels
-          training paces.
-        </p>
-      </div>
+      <PageHeader
+        title="Pace Generator"
+        description="Enter a recent race result to calculate your VDOT and Jack Daniels training paces."
+      />
 
-      <div className="pace-inputs card">
-        <div className="input-row">
-          <div className="input-group">
-            <label className="label">Race Distance</label>
-            <select
-              value={distance}
-              onChange={(e) => setDistance(e.target.value)}
-            >
+      <Card className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label="Race Distance">
+            <Select value={distance} onChange={(e) => setDistance(e.target.value)}>
               {Object.keys(DISTANCES).map((d) => (
                 <option key={d}>{d}</option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div className="input-group">
-            <label className="label">Finish Time</label>
-            <input
+          <Field label="Finish Time">
+            <TextInput
               type="text"
-              placeholder={distance === "1 Mile" ? "mm:ss" : "h:mm:ss"}
+              inputMode="numeric"
+              placeholder={distance === '1 Mile' ? 'mm:ss' : 'h:mm:ss'}
               value={timeInput}
               onChange={(e) => setTimeInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && calculate()}
+              onKeyDown={(e) => e.key === 'Enter' && calculate()}
             />
-          </div>
+          </Field>
 
-          <div className="input-group">
-            <label className="label">Pace Unit</label>
-            <select value={unit} onChange={(e) => setUnit(e.target.value)}>
+          <Field label="Pace Unit">
+            <Select value={unit} onChange={(e) => setUnit(e.target.value)}>
               <option value="km">per km</option>
               <option value="mile">per mile</option>
-            </select>
-          </div>
+            </Select>
+          </Field>
         </div>
 
-        {error && <div className="error-msg">{error}</div>}
+        {error && <ErrorMsg>{error}</ErrorMsg>}
 
-        <button className="btn-primary" onClick={calculate}>
-          Calculate Paces
-        </button>
-      </div>
+        <div>
+          <Button onClick={calculate}>Calculate Paces</Button>
+        </div>
+      </Card>
 
       {results && (
-        <div className="pace-results fade-up">
-          <div className="vdot-display card-sm">
-            <div className="label">Estimated VDOT</div>
-            <div className="big-num">{vdot}</div>
-            <p className="vdot-note">
+        <div className="mt-6 flex animate-fade-up flex-col gap-4">
+          <Card variant="inset" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
+            <div className="shrink-0">
+              <Label>Estimated VDOT</Label>
+              <div className="font-display text-3xl font-bold tracking-tight text-accent">
+                {vdot}
+              </div>
+            </div>
+            <p className="text-[13px] leading-relaxed text-ink-2 sm:flex-1">
               VDOT represents your current aerobic fitness. Higher = better.
             </p>
-          </div>
+          </Card>
 
-          <div className="card" style={{ marginTop: 16 }}>
-            <div className="label" style={{ marginBottom: 16 }}>
-              Training Pace Zones
-            </div>
-            <table className="result-table">
-              <thead>
-                <tr>
-                  <th>Zone</th>
-                  <th>Slow end</th>
-                  <th>Fast end</th>
-                  <th>Purpose</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((z, i) => (
-                  <tr key={z.key}>
-                    <td>
-                      <span className={`zone-pill zone-${i + 1}`}>
-                        {z.label}
-                      </span>
-                    </td>
-                    {z.single ? (
-                      <td className="mono" colSpan={2}>
-                        {fmtPace(unit === "km" ? z.loKm : z.loMile)} /{unit}
-                      </td>
-                    ) : (
-                      <>
-                        <td className="mono">
-                          {fmtPace(unit === "km" ? z.loKm : z.loMile)} /{unit}
-                        </td>
-                        <td className="mono">
-                          {fmtPace(unit === "km" ? z.hiKm : z.hiMile)} /{unit}
-                        </td>
-                      </>
-                    )}
-                    <td className="zone-desc">{z.desc}</td>
-                  </tr>
+          <Card>
+            <Label className="mb-3">Training Pace Zones</Label>
+            <div className="divide-y divide-line">
+              <div className="hidden grid-cols-[110px_1fr_1fr_1.5fr] gap-3 px-3 py-2 sm:grid">
+                {['Zone', 'Slow end', 'Fast end', 'Purpose'].map((heading) => (
+                  <span
+                    key={heading}
+                    className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2"
+                  >
+                    {heading}
+                  </span>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </div>
+
+              {results.map((z, i) => {
+                const lo = unit === 'km' ? z.loKm : z.loMile
+                const hi = unit === 'km' ? z.hiKm : z.hiMile
+                return (
+                  <div
+                    key={z.key}
+                    className="grid grid-cols-2 items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[110px_1fr_1fr_1.5fr] sm:gap-3"
+                  >
+                    <span
+                      className={`font-display text-xs font-bold tracking-[0.04em] ${ZONE_TEXT[i]}`}
+                    >
+                      {z.label}
+                    </span>
+
+                    {/* Mobile: one combined pace cell */}
+                    <span className="text-right font-mono text-sm font-semibold text-ink sm:hidden">
+                      {z.single ? fmtPace(lo) : `${fmtPace(lo)}–${fmtPace(hi)}`} /{unit}
+                    </span>
+
+                    {/* Desktop: slow / fast columns */}
+                    <span className="hidden font-mono text-sm font-semibold text-ink sm:block">
+                      {fmtPace(lo)} /{unit}
+                    </span>
+                    <span className="hidden font-mono text-sm font-semibold text-ink sm:block">
+                      {z.single ? '' : `${fmtPace(hi)} /${unit}`}
+                    </span>
+
+                    <p className="col-span-2 text-xs leading-relaxed text-ink-2 sm:col-span-1">
+                      {z.desc}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
         </div>
       )}
     </div>
-  );
+  )
 }

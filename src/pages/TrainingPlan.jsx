@@ -1,12 +1,13 @@
-import './ComingSoon.css'
+import ComingSoonCard from '../components/ComingSoonCard.jsx'
+import { PageHeader } from '../components/ui.jsx'
 
 export default function TrainingPlan() {
   return (
     <div>
-      <div className="page-header">
-        <h1>Training Plan</h1>
-        <p>Structured weekly plans tailored to your goal race and current fitness.</p>
-      </div>
+      <PageHeader
+        title="Training Plan"
+        description="Structured weekly plans tailored to your goal race and current fitness."
+      />
       <ComingSoonCard
         icon="📋"
         title="Training Plan Generator"
@@ -18,22 +19,6 @@ export default function TrainingPlan() {
           'PDF export for offline use',
         ]}
       />
-    </div>
-  )
-}
-
-function ComingSoonCard({ icon, title, features }) {
-  return (
-    <div className="coming-soon-card card">
-      <div className="cs-icon">{icon}</div>
-      <div className="cs-badge label">In Development</div>
-      <h2 className="cs-title">{title}</h2>
-      <p className="cs-sub">This feature is actively being built. Here's what's planned:</p>
-      <ul className="cs-features">
-        {features.map((f, i) => (
-          <li key={i}><span className="cs-check">✓</span>{f}</li>
-        ))}
-      </ul>
     </div>
   )
 }

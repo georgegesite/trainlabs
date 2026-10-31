@@ -1,11 +1,22 @@
 import { useState } from 'react'
-import './HeartRateZones.css'
+import {
+  Button,
+  Card,
+  ErrorMsg,
+  Field,
+  Label,
+  PageHeader,
+  Segment,
+  SegmentedControl,
+  TextInput,
+} from '../components/ui.jsx'
+
 const ZONES = [
   { id: 1, label: 'Zone 1', name: 'Easy',             lo: 0.68, hi: 0.73, color: '#60a5fa', desc: 'Active recovery. Very light effort. Use for warm-up, cool-down, easy days.' },
-  { id: 2, label: 'Zone 2', name: 'Steady',         lo: 0.73, hi: 0.80, color: '#34d399', desc: 'Fat-burning zone. Conversational effort. Foundation of aerobic fitness.' },
+  { id: 2, label: 'Zone 2', name: 'Steady',           lo: 0.73, hi: 0.80, color: '#34d399', desc: 'Fat-burning zone. Conversational effort. Foundation of aerobic fitness.' },
   { id: 3, label: 'Zone 3', name: 'Moderately Hard',  lo: 0.80, hi: 0.87, color: '#fbbf24', desc: 'Comfortably hard. Tempo / marathon pace effort. Builds aerobic capacity.' },
-  { id: 4, label: 'Zone 4', name: 'Hard',  lo: 0.87, hi: 0.93, color: '#fb923c', desc: 'Hard effort. Lactate threshold training. Race pace for 10K–half marathon.' },
-  { id: 5, label: 'Zone 5', name: 'Max Effort',  lo: 0.93, hi: 1.00, color: '#f87171', desc: 'Maximum effort. Short intervals. Neuromuscular & VO2max development.' },
+  { id: 4, label: 'Zone 4', name: 'Hard',             lo: 0.87, hi: 0.93, color: '#fb923c', desc: 'Hard effort. Lactate threshold training. Race pace for 10K–half marathon.' },
+  { id: 5, label: 'Zone 5', name: 'Max Effort',       lo: 0.93, hi: 1.00, color: '#f87171', desc: 'Maximum effort. Short intervals. Neuromuscular & VO2max development.' },
 ]
 
 function estimateHRmax(age) {
@@ -40,90 +51,126 @@ export default function HeartRateZones() {
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Heart Rate Zones</h1>
-        <p>Use this simple calculator to estimate your heart rate training zones based on your age, or enter your exact maximal heart rate if you know it.</p>
-      </div>
+      <PageHeader
+        title="Heart Rate Zones"
+        description="Use this simple calculator to estimate your heart rate training zones based on your age, or enter your exact maximal heart rate if you know it."
+      />
 
-      <div className="card hr-inputs">
-        <div className="hr-method-toggle">
-          <button
-            className={`method-btn ${useEstimate ? 'active' : ''}`}
-            onClick={() => setUseEstimate(true)}
-          >
+      <Card className="flex flex-col gap-5">
+        <SegmentedControl label="HRmax input method">
+          <Segment active={useEstimate} onClick={() => setUseEstimate(true)}>
             Estimate from Age
-          </button>
-          <button
-            className={`method-btn ${!useEstimate ? 'active' : ''}`}
-            onClick={() => setUseEstimate(false)}
-          >
+          </Segment>
+          <Segment active={!useEstimate} onClick={() => setUseEstimate(false)}>
             Enter HRmax Directly
-          </button>
-        </div>
+          </Segment>
+        </SegmentedControl>
 
-        <div className="hr-input-row">
+        <div className="max-w-xs">
           {useEstimate ? (
-            <div className="input-group">
-              <label className="label">Your Age</label>
-              <input
+            <Field
+              label="Your Age"
+              hint="Uses Nes (or HUNT) formula: HRmax = 211 − 0.64 × age"
+            >
+              <TextInput
                 type="number"
                 placeholder="e.g. 32"
                 value={age}
                 onChange={e => setAge(e.target.value)}
-                min={10} max={100}
+                min={10}
+                max={100}
               />
-              <div className="input-hint">Uses Nes (or HUNT) formula: HRmax = 211 − 0.64 × age</div>
-            </div>
+            </Field>
           ) : (
-            <div className="input-group">
-              <label className="label">Measured HRmax (bpm)</label>
-              <input
+            <Field
+              label="Measured HRmax (bpm)"
+              hint="Use your highest recorded heart rate from a hard effort or lab test."
+            >
+              <TextInput
                 type="number"
                 placeholder="e.g. 185"
                 value={hrMax}
                 onChange={e => setHrMax(e.target.value)}
-                min={100} max={230}
+                min={100}
+                max={230}
               />
-              <div className="input-hint">Use your highest recorded heart rate from a hard effort or lab test.</div>
-            </div>
+            </Field>
           )}
         </div>
 
-        {error && <div className="error-msg">{error}</div>}
-        <button className="btn-primary" onClick={calculate}>Calculate Zones</button>
-      </div>
+        {error && <ErrorMsg>{error}</ErrorMsg>}
+
+        <div>
+          <Button onClick={calculate}>Calculate Zones</Button>
+        </div>
+      </Card>
 
       {results && (
-        <div className="hr-results fade-up">
-          <div className="card-sm hrmax-display">
-            <div className="label">Your HRmax</div>
-            <div className="big-num">{results.hrMax} <span style={{ fontSize: 20, color: 'var(--text-2)' }}>bpm</span></div>
-          </div>
+        <div className="mt-6 flex animate-fade-up flex-col gap-4">
+          <Card variant="inset" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Label>Your HRmax</Label>
+            <div className="font-display text-3xl font-bold text-accent">
+              {results.hrMax}
+              <span className="ml-1.5 text-xl font-normal text-ink-2">bpm</span>
+            </div>
+          </Card>
 
-          <div className="zones-list">
+          <div className="flex flex-col gap-2.5">
             {results.zones.map(z => (
-              <div key={z.id} className="zone-card" style={{ '--zc': z.color }}>
-                <div className="zone-left">
-                  <div className="zone-number" style={{ color: z.color }}>{z.label}</div>
-                  <div className="zone-name">{z.name}</div>
+              <div
+                key={z.id}
+                className="rounded-lg border border-l-[3px] border-line bg-surface p-4 transition hover:bg-panel sm:grid sm:grid-cols-[130px_1fr_96px_1.3fr] sm:items-center sm:gap-4"
+                style={{ borderLeftColor: z.color }}
+              >
+                <div className="flex items-baseline justify-between gap-2 sm:block">
+                  <div>
+                    <div
+                      className="font-display text-sm font-bold uppercase tracking-[0.06em]"
+                      style={{ color: z.color }}
+                    >
+                      {z.label}
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-ink-2">{z.name}</div>
+                  </div>
+
+                  {/* Mobile: bpm range sits next to the zone name */}
+                  <div className="text-right sm:hidden">
+                    <span
+                      className="font-display text-lg font-bold"
+                      style={{ color: z.color }}
+                    >
+                      {z.bpmLo}–{z.bpmHi}
+                    </span>
+                    <span className="ml-1 text-[11px] uppercase tracking-[0.08em] text-ink-3">
+                      bpm
+                    </span>
+                  </div>
                 </div>
-                <div className="zone-bar-wrap">
+
+                <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-panel sm:mt-0">
                   <div
-                    className="zone-bar"
+                    className="absolute h-full rounded-full opacity-[0.85]"
                     style={{
                       width: `${(z.hi - z.lo) * 100 * 2}%`,
                       left: `${(z.lo - 0.5) * 100 * 2}%`,
-                      background: z.color,
+                      backgroundColor: z.color,
                     }}
                   />
                 </div>
-                <div className="zone-bpm">
-                  <span className="bpm-range" style={{ color: z.color }}>
+
+                <div className="hidden sm:block">
+                  <span
+                    className="block font-display text-lg font-bold"
+                    style={{ color: z.color }}
+                  >
                     {z.bpmLo}–{z.bpmHi}
                   </span>
-                  <span className="bpm-unit">bpm</span>
+                  <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3">
+                    bpm
+                  </span>
                 </div>
-                <div className="zone-desc-col">{z.desc}</div>
+
+                <p className="mt-2 text-xs leading-relaxed text-ink-2 sm:mt-0">{z.desc}</p>
               </div>
             ))}
           </div>
