@@ -1,12 +1,13 @@
-import './ComingSoon.css'
+import ComingSoonCard from '../components/ComingSoonCard.jsx'
+import { PageHeader } from '../components/ui.jsx'
 
 export default function StravaStats() {
   return (
     <div>
-      <div className="page-header">
-        <h1>Strava Stats</h1>
-        <p>Connect Strava to visualise your training load, trends, and performance over time.</p>
-      </div>
+      <PageHeader
+        title="Strava Stats"
+        description="Connect Strava to visualise your training load, trends, and performance over time."
+      />
       <ComingSoonCard
         icon="⚡"
         title="Strava Integration"
@@ -18,22 +19,6 @@ export default function StravaStats() {
           'Best efforts and PRs dashboard',
         ]}
       />
-    </div>
-  )
-}
-
-function ComingSoonCard({ icon, title, features }) {
-  return (
-    <div className="coming-soon-card card">
-      <div className="cs-icon">{icon}</div>
-      <div className="cs-badge label">In Development</div>
-      <h2 className="cs-title">{title}</h2>
-      <p className="cs-sub">This feature is actively being built. Here's what's planned:</p>
-      <ul className="cs-features">
-        {features.map((f, i) => (
-          <li key={i}><span className="cs-check">✓</span>{f}</li>
-        ))}
-      </ul>
     </div>
   )
 }
