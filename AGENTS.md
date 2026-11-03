@@ -26,3 +26,17 @@ TrainLab — React SPA (Vite + Tailwind CSS v4, JSX, react-router-dom) for athle
 
 - `npm run build` output goes to `dist/`, which is gitignored — don't commit build artifacts.
 - The repo name says "vercel" but there is no Vercel/CI config in-repo; the executable sources of truth are `package.json`, `vite.config.js`, and `src/index.css`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as local markdown files under `.scratch/<feature>/` in this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles, recorded as `Status:` lines in issue files. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
