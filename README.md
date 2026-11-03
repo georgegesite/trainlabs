@@ -4,7 +4,7 @@ Athletic training calculators for runners and triathletes.
 
 TrainLab (package name `tri-training`, v0.1.0) is a **client-side single-page web app** that puts a set of training calculators behind one dashboard. Everything is computed in the browser — there is no backend, no database, no API calls, and no persistence (state lives in React `useState` and resets on reload).
 
-Two of the six routes are placeholders marked "Coming Soon"; four are functional.
+Two of the seven routes are placeholders marked "Coming Soon"; five are functional.
 
 ---
 
@@ -48,11 +48,13 @@ src/App.jsx                app shell: sidebar/drawer + NAV_ITEMS + <Routes>
 src/components/ui.jsx      PageHeader, Label, Card, Field, TextInput, Select,
                            Button, ErrorMsg, SegmentedControl, Segment
 src/components/ComingSoonCard.jsx
-src/pages/Dashboard.jsx        hero + 5 tool cards, "Coming Soon" badges
+src/pages/Dashboard.jsx        hero + 6 tool cards, "Coming Soon" badges
 src/pages/PaceGenerator.jsx    VDOT + Daniels training paces (live)
 src/pages/HeartRateZones.jsx   5-zone HR model (live)
 src/pages/TDEECalculator.jsx   BMR / TDEE / macros (live)
+src/pages/FuelingCalculator.jsx hourly carbs / sodium / fluid plan (live)
 src/pages/TrainingPlan.jsx     placeholder
 src/pages/StravaStats.jsx      placeholder
 src/utils/jackDaniels.js       pace table, VDOT math, formatters, distances
+src/utils/fueling.js           carb bands, fluid/sodium model, sweat overrides
 ```
