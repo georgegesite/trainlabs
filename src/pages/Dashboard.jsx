@@ -23,6 +23,13 @@ const TOOLS = [
     color: '#fb923c',
   },
   {
+    to: '/fueling',
+    icon: '⛽',
+    title: 'Fueling Calculator',
+    desc: 'Hour-by-hour carbohydrate, sodium and fluid targets for cycling, running and swimming.',
+    color: '#3b82f6',
+  },
+  {
     to: '/training',
     icon: '📋',
     title: 'Training Plan',

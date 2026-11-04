@@ -4,6 +4,7 @@ import PaceGenerator from './pages/PaceGenerator.jsx'
 import HeartRateZones from './pages/HeartRateZones.jsx'
 import TrainingPlan from './pages/TrainingPlan.jsx'
 import TDEECalculator from './pages/TDEECalculator.jsx'
+import FuelingCalculator from './pages/FuelingCalculator.jsx'
 import StravaStats from './pages/StravaStats.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/pace',       label: 'Pace Generator',  icon: '⏱' },
   { to: '/heart-rate', label: 'Heart Rate Zones',icon: '♥' },
   { to: '/tdee',       label: 'TDEE Calculator', icon: '🔥' },
+  { to: '/fueling',    label: 'Fueling Calculator', icon: '⛽' },
   { to: '/training',   label: 'Training Plan',   icon: '📋' },
   { to: '/strava',     label: 'Strava Stats',    icon: '⚡' },
 ]
@@ -141,6 +143,7 @@ export default function App() {
             <Route path="/heart-rate" element={<HeartRateZones />} />
             <Route path="/training"   element={<TrainingPlan />} />
             <Route path="/tdee"       element={<TDEECalculator />} />
+            <Route path="/fueling"    element={<FuelingCalculator />} />
             <Route path="/strava"     element={<StravaStats />} />
           </Routes>
         </div>
