@@ -1,3 +1,5 @@
+import { cloneElement, useId } from 'react'
+
 /**
  * Small shared UI primitives. Everything is styled with Tailwind utilities so
  * pages never need their own stylesheet.
@@ -35,11 +37,16 @@ export function Card({ as: Tag = 'div', variant = 'default', className = '', ...
 }
 
 export function Field({ label, hint, children, className = '' }) {
+  const fieldId = useId()
+  const controlId = children.props.id ?? fieldId
+  const hintId = hint ? `${fieldId}-hint` : undefined
+  const description = [children.props['aria-describedby'], hintId].filter(Boolean).join(' ')
+
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className={LABEL_STYLES}>{label}</label>
-      {children}
-      {hint && <p className="text-xs leading-relaxed text-ink-3">{hint}</p>}
+      <Label as="label" htmlFor={controlId}>{label}</Label>
+      {cloneElement(children, { id: controlId, 'aria-describedby': description || undefined })}
+      {hint && <p id={hintId} className="text-xs leading-relaxed text-ink-3">{hint}</p>}
     </div>
   )
 }
@@ -74,22 +81,25 @@ export function Button({ variant = 'primary', className = '', ...props }) {
 }
 
 export function ErrorMsg({ children }) {
+  // Keep the live region mounted before the first error arrives.
+  const className = children
+    ? 'rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] text-danger'
+    : 'sr-only'
+
   return (
-    <p
-      role="alert"
-      className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] text-danger"
-    >
+    <p role="alert" className={className}>
       {children}
     </p>
   )
 }
 
-export function SegmentedControl({ label, className = '', children }) {
+export function SegmentedControl({ label, className = '', children, ...props }) {
   return (
     <div
       role="group"
       aria-label={label}
       className={`inline-flex flex-wrap gap-1 rounded-lg bg-panel p-1 ${className}`}
+      {...props}
     >
       {children}
     </div>

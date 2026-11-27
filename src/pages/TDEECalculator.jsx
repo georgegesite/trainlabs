@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import CalculatorForm from '../components/CalculatorForm.jsx'
 import {
-  Button,
   Card,
-  ErrorMsg,
   Field,
   Label,
   PageHeader,
@@ -106,7 +105,12 @@ export default function TDEECalculator({ title }) {
         description="Total Daily Energy Expenditure — know your calories to fuel training, recovery, and your goals."
       />
 
-      <Card className="flex flex-col gap-6">
+      <CalculatorForm
+        onCalculate={calculate}
+        submitLabel="Calculate TDEE"
+        error={error}
+        className="gap-6"
+      >
         <SegmentedControl label="Unit system">
           <Segment active={unit === 'metric'} onClick={() => setUnit('metric')}>
             Metric (kg / cm)
@@ -188,13 +192,7 @@ export default function TDEECalculator({ title }) {
             ))}
           </div>
         </div>
-
-        {error && <ErrorMsg>{error}</ErrorMsg>}
-
-        <div>
-          <Button onClick={calculate}>Calculate TDEE</Button>
-        </div>
-      </Card>
+      </CalculatorForm>
 
       {results && (
         <div className="mt-6 flex animate-fade-up flex-col gap-4">
