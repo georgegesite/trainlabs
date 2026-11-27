@@ -64,8 +64,8 @@ const POOL_CARB = { easy: 0, moderate: 15, hard: 30 }
 const FLUID_DEFAULTS = {
   cycling: { easy: 400, moderate: 600, hard: 800 },
   running: { easy: 400, moderate: 550, hard: 700 },
-  'swimming-pool': { easy: 300, moderate: 400, hard: 500 },
-  'swimming-open-water': { easy: 400, moderate: 600, hard: 800 },
+  pool: { easy: 300, moderate: 400, hard: 500 },
+  'open-water': { easy: 400, moderate: 600, hard: 800 },
 }
 
 export const SOURCES = [
@@ -115,12 +115,8 @@ function roundTo(value, step) {
   return Math.round(value / step) * step
 }
 
-function fluidKey(sport, swimType) {
-  return sport === 'swimming' ? `swimming-${swimType || 'pool'}` : sport
-}
-
-function carbFor(sport, swimType, durationHours, effort) {
-  if (sport === 'swimming' && swimType === 'pool') {
+function carbFor(profile, durationHours, effort) {
+  if (profile === 'pool') {
     if (durationHours < 1) {
       return { lo: 0, hi: 0, perHour: 0, label: 'Under 1 h' }
     }
@@ -128,8 +124,7 @@ function carbFor(sport, swimType, durationHours, effort) {
   }
 
   const band = CARB_BANDS.find((item) => durationHours < item.max) ?? CARB_BANDS[CARB_BANDS.length - 1]
-  const key = sport === 'swimming' ? 'open-water' : sport
-  const fraction = CARB_FRACTIONS[key][effort]
+  const fraction = CARB_FRACTIONS[profile][effort]
   const perHour = roundTo(band.lo + (band.hi - band.lo) * fraction, 5)
 
   return { lo: band.lo, hi: band.hi, perHour, label: band.label }
@@ -151,14 +146,26 @@ export function formatDuration(hours) {
   return `${m} min`
 }
 
-export function validateFuelingInput(input) {
-  const { durationHours, sweatRate, sweatSodium } = input
+export class FuelingValidationError extends Error {}
+
+function validateFuelingInput({ sport, swimType, durationHours, effort, sweatRate, sweatSodium }) {
+  if (!SPORTS.some(({ id }) => id === sport)) {
+    return 'Choose a sport.'
+  }
+
+  if (!EFFORTS.some(({ id }) => id === effort)) {
+    return 'Choose an effort.'
+  }
+
+  if (sport === 'swimming' && !SWIM_TYPES.some(({ id }) => id === swimType)) {
+    return 'Choose a swim setting for Swimming.'
+  }
 
   if (
     !Number.isFinite(durationHours) ||
     durationHours < LIMITS.durationMin ||
     durationHours > LIMITS.durationMax ||
-    Math.abs(durationHours * 4 - Math.round(durationHours * 4)) > 1e-9
+    !Number.isInteger(durationHours * 4)
   ) {
     return 'Enter a duration between 0.25 and 12 hours in 0.25-hour steps.'
   }
@@ -233,10 +240,10 @@ function blockNote(block, plan) {
   if (plan.carb.perHour === 0) {
     notes.push('No carbohydrate needed.')
   }
-  if (plan.sport === 'swimming' && plan.swimType === 'pool' && plan.carb.perHour > 0) {
+  if (plan.swimType === 'pool' && plan.carb.perHour > 0) {
     notes.push('Feed at the wall between sets.')
   }
-  if (plan.sport === 'swimming' && plan.swimType === 'open-water' && plan.carb.perHour > 0) {
+  if (plan.swimType === 'open-water' && plan.carb.perHour > 0) {
     notes.push('Feed at the pontoon or boat.')
   }
   if (plan.carb.perHour >= 60) {
@@ -255,12 +262,12 @@ function buildNotes(plan) {
   if (plan.sport === 'running') {
     notes.push('Gels, chews and drink are easier to tolerate than solids while running.')
   }
-  if (plan.sport === 'swimming' && plan.swimType === 'pool') {
+  if (plan.swimType === 'pool') {
     notes.push(
       'No intake while swimming. Take Rest-interval feeds at the wall between sets, and fuel before and after.'
     )
   }
-  if (plan.sport === 'swimming' && plan.swimType === 'open-water') {
+  if (plan.swimType === 'open-water') {
     notes.push('Feeds happen at a pontoon or support boat; practise grabbing and consuming them.')
   }
 
@@ -307,20 +314,22 @@ function buildWarnings(plan) {
  *
  * @param {object} input
  * @param {'cycling'|'running'|'swimming'} input.sport
- * @param {'pool'|'open-water'|null} input.swimType
+ * @param {'pool'|'open-water'|null} input.swimType required for Swimming
  * @param {number} input.durationHours
  * @param {'easy'|'moderate'|'hard'} input.effort
  * @param {number|null} input.sweatRate litres per hour
  * @param {number|null} input.sweatSodium milligrams per litre
+ * @throws {FuelingValidationError} if the Session is invalid
  */
 export function buildFuelingPlan(input) {
-  const error = validateFuelingInput(input)
-  if (error) throw new Error(error)
+  const { sport, durationHours, effort, sweatRate, sweatSodium } = input ?? {}
+  const swimType = sport === 'swimming' ? input.swimType : null
+  const error = validateFuelingInput({ sport, swimType, durationHours, effort, sweatRate, sweatSodium })
+  if (error) throw new FuelingValidationError(error)
 
-  const { sport, swimType, durationHours, effort, sweatRate, sweatSodium } = input
-
-  const carb = carbFor(sport, swimType, durationHours, effort)
-  const fluidDefault = FLUID_DEFAULTS[fluidKey(sport, swimType)][effort]
+  const profile = swimType ?? sport
+  const carb = carbFor(profile, durationHours, effort)
+  const fluidDefault = FLUID_DEFAULTS[profile][effort]
   const fluidPerHour = sweatRate != null ? Math.round(sweatRate * 1000) : fluidDefault
 
   const concentration = sweatSodium != null ? Math.round(sweatSodium) : DEFAULT_SODIUM_CONCENTRATION

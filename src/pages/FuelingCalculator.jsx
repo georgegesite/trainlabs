@@ -3,6 +3,7 @@ import {
   DEFAULT_SODIUM_CONCENTRATION,
   EFFORTS,
   EFFORT_LABELS,
+  FuelingValidationError,
   LIMITS,
   SPORTS,
   SPORT_LABELS,
@@ -10,7 +11,6 @@ import {
   SWIM_TYPES,
   buildFuelingPlan,
   formatDuration,
-  validateFuelingInput,
 } from '../utils/fueling.js'
 import {
   Button,
@@ -23,6 +23,11 @@ import {
   SegmentedControl,
   TextInput,
 } from '../components/ui.jsx'
+
+const litresFormatter = new Intl.NumberFormat('en', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+})
 
 function Metric({ label, value, unit, color, children }) {
   return (
@@ -47,27 +52,25 @@ export default function FuelingCalculator({ title }) {
   const [sweatSodium, setSweatSodium] = useState('')
   const [results, setResults] = useState(null)
   const [error, setError] = useState('')
+  const fluidTotalLitres = results && litresFormatter.format(results.fluid.total / 1000)
 
   function calculate() {
-    setError('')
-
-    const input = {
-      sport,
-      swimType: sport === 'swimming' ? swimType : null,
-      durationHours: parseFloat(duration),
-      effort,
-      sweatRate: sweatRate.trim() === '' ? null : parseFloat(sweatRate),
-      sweatSodium: sweatSodium.trim() === '' ? null : parseFloat(sweatSodium),
-    }
-
-    const validationError = validateFuelingInput(input)
-    if (validationError) {
+    try {
+      const plan = buildFuelingPlan({
+        sport,
+        swimType,
+        durationHours: parseFloat(duration),
+        effort,
+        sweatRate: sweatRate.trim() === '' ? null : parseFloat(sweatRate),
+        sweatSodium: sweatSodium.trim() === '' ? null : parseFloat(sweatSodium),
+      })
+      setResults(plan)
+      setError('')
+    } catch (validationError) {
+      if (!(validationError instanceof FuelingValidationError)) throw validationError
       setResults(null)
-      setError(validationError)
-      return
+      setError(validationError.message)
     }
-
-    setResults(buildFuelingPlan(input))
   }
 
   return (
@@ -200,7 +203,7 @@ export default function FuelingCalculator({ title }) {
             <div className="font-display text-xl font-bold tracking-tight text-ink">
               {[
                 SPORT_LABELS[results.sport],
-                results.sport === 'swimming' ? SWIM_LABELS[results.swimType] : null,
+                SWIM_LABELS[results.swimType],
                 formatDuration(results.durationHours),
                 EFFORT_LABELS[results.effort],
               ]
@@ -250,7 +253,7 @@ export default function FuelingCalculator({ title }) {
               color="text-blue"
             >
               <div className="text-xs text-ink-3">
-                {(results.fluid.total / 1000).toFixed(1)} L total
+                {fluidTotalLitres} L total
               </div>
               <div className="text-xs text-ink-3">
                 {results.fluid.measured ? 'From your sweat test' : 'Population default'}
@@ -327,7 +330,7 @@ export default function FuelingCalculator({ title }) {
                     <td className="pt-2.5 pr-3 font-semibold text-ink">{results.sodium.total} mg</td>
                     <td className="pt-2.5 pr-3 font-semibold text-ink">{results.fluid.total} ml</td>
                     <td className="pt-2.5 text-xs text-ink-3">
-                      {(results.fluid.total / 1000).toFixed(1)} L fluid
+                      {fluidTotalLitres} L fluid
                     </td>
                   </tr>
                 </tfoot>
@@ -376,7 +379,7 @@ export default function FuelingCalculator({ title }) {
                   {[
                     { label: 'Carbs', value: `${results.carb.total} g` },
                     { label: 'Sodium', value: `${results.sodium.total} mg` },
-                    { label: 'Fluid', value: `${(results.fluid.total / 1000).toFixed(1)} L` },
+                    { label: 'Fluid', value: `${fluidTotalLitres} L` },
                   ].map((metric) => (
                     <div key={metric.label}>
                       <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">
