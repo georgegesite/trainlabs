@@ -62,29 +62,27 @@ const PACE_TABLE = [
   [80, 144, 120,  72,  54,  24,   0],
 ]
 
-export function parseTime(str) {
-  const parts = str.split(':').map(Number)
-  if (parts.length === 2) return parts[0] * 60 + parts[1]
-  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
-  return NaN
+function parseTime(time) {
+  const clock = typeof time === 'string' ? time.trim() : ''
+  const match = clock.match(/^(?:(\d+):)?(\d+):(\d+)$/)
+  if (!match) return NaN
+
+  const [, hours, minuteField, secondField] = match
+  const minutes = Number(minuteField)
+  const seconds = Number(secondField)
+  if (seconds >= 60 || (hours !== undefined && minutes >= 60)) return NaN
+  return Number(hours ?? 0) * 3600 + minutes * 60 + seconds
 }
 
-export function fmtPace(sec) {
-  if (!isFinite(sec) || sec <= 0) return '—'
-  const m = Math.floor(sec / 60)
-  const s = Math.round(sec % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
+function formatPace(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—'
+  const rounded = Math.round(seconds)
+  const minutes = Math.floor(rounded / 60)
+  const remainder = rounded % 60
+  return `${minutes}:${remainder.toString().padStart(2, '0')}`
 }
 
-export function fmtTime(sec) {
-  const h = Math.floor(sec / 3600)
-  const m = Math.floor((sec % 3600) / 60)
-  const s = Math.round(sec % 60)
-  if (h > 0) return `${h}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`
-  return `${m}:${s.toString().padStart(2,'0')}`
-}
-
-export const DISTANCES = {
+const DISTANCES = {
   '1 Mile':        1609.34,
   '3K':            3000,
   '5K':            5000,
@@ -94,7 +92,9 @@ export const DISTANCES = {
   'Marathon':      42195,
 }
 
-export function calcVDOT(distanceM, timeSec) {
+export const RACE_DISTANCES = Object.keys(DISTANCES)
+
+function calcVDOT(distanceM, timeSec) {
   const v = distanceM / timeSec
   const vo2 = -4.6 + 0.182258 * v * 60 + 0.000104 * Math.pow(v * 60, 2)
   const pct  = 0.8 + 0.1894393 * Math.exp(-0.012778 * timeSec / 60)
@@ -114,20 +114,64 @@ function interpolateCol(vdot, col) {
   return lo[col] + frac * (hi[col] - lo[col])
 }
 
-export function trainingPaces(vdot) {
-  const KM_TO_MILE = 1.60934
-  const eLo = interpolateCol(vdot, 1)
-  const eHi = interpolateCol(vdot, 2)
-  const m   = interpolateCol(vdot, 3)
-  const t   = interpolateCol(vdot, 4)
-  const i   = interpolateCol(vdot, 5)
-  const r   = interpolateCol(vdot, 6)
-
+function trainingPaces(vdot) {
   return [
-    { key: 'easy',       label: 'Easy (E)',       desc: 'Conversational effort. Aerobic base building.',       loKm: eLo, hiKm: eHi, loMile: eLo * KM_TO_MILE, hiMile: eHi * KM_TO_MILE, single: false },
-    { key: 'marathon',   label: 'Marathon (M)',   desc: 'Comfortably hard. Goal marathon pace.',               loKm: m,   hiKm: m,   loMile: m * KM_TO_MILE,   hiMile: m * KM_TO_MILE,   single: true  },
-    { key: 'threshold',  label: 'Threshold (T)',  desc: 'Comfortably hard / tempo. Lactate threshold.',        loKm: t,   hiKm: t,   loMile: t * KM_TO_MILE,   hiMile: t * KM_TO_MILE,   single: true  },
-    { key: 'interval',   label: 'Interval (I)',   desc: '5K race effort. VO2max development.',                 loKm: i,   hiKm: i,   loMile: i * KM_TO_MILE,   hiMile: i * KM_TO_MILE,   single: true  },
-    { key: 'repetition', label: 'Repetition (R)', desc: 'Fast / mile race effort. Speed & economy.',          loKm: r,   hiKm: r,   loMile: r * KM_TO_MILE,   hiMile: r * KM_TO_MILE,   single: true  },
+    {
+      key: 'easy',
+      label: 'Easy (E)',
+      desc: 'Conversational effort. Aerobic base building.',
+      slowKm: interpolateCol(vdot, 1),
+      fastKm: interpolateCol(vdot, 2),
+    },
+    {
+      key: 'marathon',
+      label: 'Marathon (M)',
+      desc: 'Comfortably hard. Goal marathon pace.',
+      slowKm: interpolateCol(vdot, 3),
+    },
+    {
+      key: 'threshold',
+      label: 'Threshold (T)',
+      desc: 'Comfortably hard / tempo. Lactate threshold.',
+      slowKm: interpolateCol(vdot, 4),
+    },
+    {
+      key: 'interval',
+      label: 'Interval (I)',
+      desc: '5K race effort. VO2max development.',
+      slowKm: interpolateCol(vdot, 5),
+    },
+    {
+      key: 'repetition',
+      label: 'Repetition (R)',
+      desc: 'Fast / mile race effort. Speed & economy.',
+      slowKm: interpolateCol(vdot, 6),
+    },
   ]
+}
+
+export function calculateRaceResult(distance, finishTime) {
+  const timeSec = parseTime(finishTime)
+  if (!Number.isFinite(timeSec) || timeSec <= 0) {
+    return { error: 'Enter a valid time in mm:ss or h:mm:ss format.' }
+  }
+  if (!Object.hasOwn(DISTANCES, distance)) {
+    return { error: 'Select a valid race distance.' }
+  }
+
+  const vdot = calcVDOT(DISTANCES[distance], timeSec)
+  if (vdot < 28 || vdot > 85) {
+    return { error: 'Time seems outside realistic range. Check your input.' }
+  }
+
+  return { vdot: vdot.toFixed(1), paces: trainingPaces(vdot) }
+}
+
+export function formatTrainingPaces(result, unit) {
+  const scale = unit === 'mile' ? 1.60934 : 1
+  return result.paces.map(({ slowKm, fastKm, ...zone }) => ({
+    ...zone,
+    slow: formatPace(slowKm * scale),
+    fast: fastKm === undefined ? null : formatPace(fastKm * scale),
+  }))
 }
