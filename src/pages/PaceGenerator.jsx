@@ -1,9 +1,8 @@
 import { useState } from 'react'
+import CalculatorForm from '../components/CalculatorForm.jsx'
 import { calculateRaceResult, formatTrainingPaces, RACE_DISTANCES } from '../utils/jackDaniels.js'
 import {
-  Button,
   Card,
-  ErrorMsg,
   Field,
   Label,
   PageHeader,
@@ -39,7 +38,7 @@ export default function PaceGenerator({ title }) {
         description="Enter a recent race result to calculate your VDOT and Jack Daniels training paces."
       />
 
-      <Card className="flex flex-col gap-5">
+      <CalculatorForm onCalculate={calculate} submitLabel="Calculate Paces" error={error}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="Race Distance">
             <Select value={distance} onChange={(e) => setDistance(e.target.value)}>
@@ -49,14 +48,13 @@ export default function PaceGenerator({ title }) {
             </Select>
           </Field>
 
-          <Field label="Finish Time">
+          <Field label="Finish Time" hint="Use mm:ss or h:mm:ss.">
             <TextInput
               type="text"
               inputMode="numeric"
               placeholder={distance === '1 Mile' ? 'mm:ss' : 'h:mm:ss'}
               value={timeInput}
               onChange={(e) => setTimeInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && calculate()}
             />
           </Field>
 
@@ -67,13 +65,7 @@ export default function PaceGenerator({ title }) {
             </Select>
           </Field>
         </div>
-
-        {error && <ErrorMsg>{error}</ErrorMsg>}
-
-        <div>
-          <Button onClick={calculate}>Calculate Paces</Button>
-        </div>
-      </Card>
+      </CalculatorForm>
 
       {raceResult && (
         <div className="mt-6 flex animate-fade-up flex-col gap-4">

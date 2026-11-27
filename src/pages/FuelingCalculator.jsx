@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import CalculatorForm from '../components/CalculatorForm.jsx'
 import {
   DEFAULT_SODIUM_CONCENTRATION,
   EFFORTS,
@@ -13,9 +14,7 @@ import {
   formatDuration,
 } from '../utils/fueling.js'
 import {
-  Button,
   Card,
-  ErrorMsg,
   Field,
   Label,
   PageHeader,
@@ -28,6 +27,10 @@ const litresFormatter = new Intl.NumberFormat('en', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,
 })
+
+function readOptionalNumber(input) {
+  return input.value === '' && !input.validity.badInput ? null : input.valueAsNumber
+}
 
 function Metric({ label, value, unit, color, children }) {
   return (
@@ -43,26 +46,26 @@ function Metric({ label, value, unit, color, children }) {
 }
 
 export default function FuelingCalculator({ title }) {
+  const effortHintId = useId()
   const [sport, setSport] = useState('cycling')
   const [swimType, setSwimType] = useState('pool')
-  const [duration, setDuration] = useState('')
   const [effort, setEffort] = useState('moderate')
   const [advancedOpen, setAdvancedOpen] = useState(false)
-  const [sweatRate, setSweatRate] = useState('')
-  const [sweatSodium, setSweatSodium] = useState('')
   const [results, setResults] = useState(null)
   const [error, setError] = useState('')
   const fluidTotalLitres = results && litresFormatter.format(results.fluid.total / 1000)
 
-  function calculate() {
+  function calculate(form) {
+    const { duration, sweatRate, sweatSodium } = form.elements
+
     try {
       const plan = buildFuelingPlan({
         sport,
         swimType,
-        durationHours: parseFloat(duration),
+        durationHours: duration.valueAsNumber,
         effort,
-        sweatRate: sweatRate.trim() === '' ? null : parseFloat(sweatRate),
-        sweatSodium: sweatSodium.trim() === '' ? null : parseFloat(sweatSodium),
+        sweatRate: readOptionalNumber(sweatRate),
+        sweatSodium: readOptionalNumber(sweatSodium),
       })
       setResults(plan)
       setError('')
@@ -80,7 +83,7 @@ export default function FuelingCalculator({ title }) {
         description="Hour-by-hour carbohydrate, sodium and fluid targets for cycling, running or swimming."
       />
 
-      <Card className="flex flex-col gap-5">
+      <CalculatorForm onCalculate={calculate} submitLabel="Build Fueling Plan" error={error}>
         <SegmentedControl label="Sport">
           {SPORTS.map((item) => (
             <Segment key={item.id} active={sport === item.id} onClick={() => setSport(item.id)}>
@@ -102,28 +105,26 @@ export default function FuelingCalculator({ title }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Session duration (hours)" hint="Decimal hours, e.g. 1.5 = 1 h 30 min.">
             <TextInput
+              name="duration"
               type="number"
               inputMode="decimal"
               min={LIMITS.durationMin}
               max={LIMITS.durationMax}
               step="0.25"
               placeholder="2"
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && calculate()}
             />
           </Field>
 
           <div className="flex flex-col gap-1.5">
             <Label as="span">Effort</Label>
-            <SegmentedControl label="Effort">
+            <SegmentedControl label="Effort" aria-describedby={effortHintId}>
               {EFFORTS.map((item) => (
                 <Segment key={item.id} active={effort === item.id} onClick={() => setEffort(item.id)}>
                   {item.label}
                 </Segment>
               ))}
             </SegmentedControl>
-            <p className="text-xs leading-relaxed text-ink-3">
+            <p id={effortHintId} className="text-xs leading-relaxed text-ink-3">
               Easy = conversational, Moderate = steady, Hard = race effort.
             </p>
           </div>
@@ -150,51 +151,43 @@ export default function FuelingCalculator({ title }) {
             </span>
           </button>
 
-          {advancedOpen && (
-            <div id="advanced-sweat-panel" className="grid grid-cols-1 gap-4 border-t border-line p-4 sm:grid-cols-2">
-              <Field
-                label="Sweat rate (L/h)"
-                hint="Weigh in before and after a 1 h session: 1 kg lost ≈ 1 L sweat. Add the fluid you drank before weighing."
-              >
-                <TextInput
-                  type="number"
-                  inputMode="decimal"
-                  min={LIMITS.sweatRateMin}
-                  max={LIMITS.sweatRateMax}
-                  step="0.1"
-                  placeholder="e.g. 1.2"
-                  value={sweatRate}
-                  onChange={(e) => setSweatRate(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && calculate()}
-                />
-              </Field>
+          <div
+            id="advanced-sweat-panel"
+            hidden={!advancedOpen}
+            className="grid grid-cols-1 gap-4 border-t border-line p-4 sm:grid-cols-2"
+          >
+            <Field
+              label="Sweat rate (L/h)"
+              hint="Weigh in before and after a 1 h session: 1 kg lost ≈ 1 L sweat. Add the fluid you drank before weighing."
+            >
+              <TextInput
+                name="sweatRate"
+                type="number"
+                inputMode="decimal"
+                min={LIMITS.sweatRateMin}
+                max={LIMITS.sweatRateMax}
+                step="0.1"
+                placeholder="e.g. 1.2"
+              />
+            </Field>
 
-              <Field
-                label="Sweat sodium concentration (mg/L)"
-                hint={`From a lab sweat test. Typical 500–1000 mg/L; use ${DEFAULT_SODIUM_CONCENTRATION} if unsure.`}
-              >
-                <TextInput
-                  type="number"
-                  inputMode="decimal"
-                  min={LIMITS.sweatSodiumMin}
-                  max={LIMITS.sweatSodiumMax}
-                  step="10"
-                  placeholder="e.g. 900"
-                  value={sweatSodium}
-                  onChange={(e) => setSweatSodium(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && calculate()}
-                />
-              </Field>
-            </div>
-          )}
+            <Field
+              label="Sweat sodium concentration (mg/L)"
+              hint={`From a lab sweat test. Typical 500–1000 mg/L; use ${DEFAULT_SODIUM_CONCENTRATION} if unsure.`}
+            >
+              <TextInput
+                name="sweatSodium"
+                type="number"
+                inputMode="decimal"
+                min={LIMITS.sweatSodiumMin}
+                max={LIMITS.sweatSodiumMax}
+                step="10"
+                placeholder="e.g. 900"
+              />
+            </Field>
+          </div>
         </div>
-
-        {error && <ErrorMsg>{error}</ErrorMsg>}
-
-        <div>
-          <Button onClick={calculate}>Build Fueling Plan</Button>
-        </div>
-      </Card>
+      </CalculatorForm>
 
       {results && (
         <div className="mt-6 flex animate-fade-up flex-col gap-4">

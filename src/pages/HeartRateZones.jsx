@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import CalculatorForm from '../components/CalculatorForm.jsx'
 import {
-  Button,
   Card,
-  ErrorMsg,
   Field,
   Label,
   PageHeader,
@@ -56,7 +55,7 @@ export default function HeartRateZones({ title }) {
         description="Use this simple calculator to estimate your heart rate training zones based on your age, or enter your exact maximal heart rate if you know it."
       />
 
-      <Card className="flex flex-col gap-5">
+      <CalculatorForm onCalculate={calculate} submitLabel="Calculate Zones" error={error}>
         <SegmentedControl label="HRmax input method">
           <Segment active={useEstimate} onClick={() => setUseEstimate(true)}>
             Estimate from Age
@@ -97,13 +96,7 @@ export default function HeartRateZones({ title }) {
             </Field>
           )}
         </div>
-
-        {error && <ErrorMsg>{error}</ErrorMsg>}
-
-        <div>
-          <Button onClick={calculate}>Calculate Zones</Button>
-        </div>
-      </Card>
+      </CalculatorForm>
 
       {results && (
         <div className="mt-6 flex animate-fade-up flex-col gap-4">
