@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { calcVDOT, trainingPaces, fmtPace, parseTime, DISTANCES } from '../utils/jackDaniels.js'
+import { calculateRaceResult, formatTrainingPaces, RACE_DISTANCES } from '../utils/jackDaniels.js'
 import {
   Button,
   Card,
@@ -23,25 +23,13 @@ export default function PaceGenerator({ title }) {
   const [distance, setDistance] = useState('5K')
   const [timeInput, setTimeInput] = useState('')
   const [unit, setUnit] = useState('km')
-  const [results, setResults] = useState(null)
-  const [vdot, setVdot] = useState(null)
+  const [raceResult, setRaceResult] = useState(null)
   const [error, setError] = useState('')
 
   function calculate() {
-    setError('')
-    const timeSec = parseTime(timeInput)
-    if (isNaN(timeSec) || timeSec <= 0) {
-      setError('Enter a valid time in mm:ss or h:mm:ss format.')
-      return
-    }
-    const distM = DISTANCES[distance]
-    const v = calcVDOT(distM, timeSec)
-    if (v < 28 || v > 85) {
-      setError('Time seems outside realistic range. Check your input.')
-      return
-    }
-    setVdot(Math.round(v * 10) / 10)
-    setResults(trainingPaces(v))
+    const result = calculateRaceResult(distance, timeInput)
+    setError(result.error ?? '')
+    if (!result.error) setRaceResult(result)
   }
 
   return (
@@ -55,7 +43,7 @@ export default function PaceGenerator({ title }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="Race Distance">
             <Select value={distance} onChange={(e) => setDistance(e.target.value)}>
-              {Object.keys(DISTANCES).map((d) => (
+              {RACE_DISTANCES.map((d) => (
                 <option key={d}>{d}</option>
               ))}
             </Select>
@@ -87,13 +75,13 @@ export default function PaceGenerator({ title }) {
         </div>
       </Card>
 
-      {results && (
+      {raceResult && (
         <div className="mt-6 flex animate-fade-up flex-col gap-4">
           <Card variant="inset" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
             <div className="shrink-0">
               <Label>Estimated VDOT</Label>
               <div className="font-display text-3xl font-bold tracking-tight text-accent">
-                {vdot}
+                {raceResult.vdot}
               </div>
             </div>
             <p className="text-[13px] leading-relaxed text-ink-2 sm:flex-1">
@@ -115,39 +103,35 @@ export default function PaceGenerator({ title }) {
                 ))}
               </div>
 
-              {results.map((z, i) => {
-                const lo = unit === 'km' ? z.loKm : z.loMile
-                const hi = unit === 'km' ? z.hiKm : z.hiMile
-                return (
-                  <div
-                    key={z.key}
-                    className="grid grid-cols-2 items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[110px_1fr_1fr_1.5fr] sm:gap-3"
+              {formatTrainingPaces(raceResult, unit).map((z, i) => (
+                <div
+                  key={z.key}
+                  className="grid grid-cols-2 items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[110px_1fr_1fr_1.5fr] sm:gap-3"
+                >
+                  <span
+                    className={`font-display text-xs font-bold tracking-[0.04em] ${ZONE_TEXT[i]}`}
                   >
-                    <span
-                      className={`font-display text-xs font-bold tracking-[0.04em] ${ZONE_TEXT[i]}`}
-                    >
-                      {z.label}
-                    </span>
+                    {z.label}
+                  </span>
 
-                    {/* Mobile: one combined pace cell */}
-                    <span className="text-right font-mono text-sm font-semibold text-ink sm:hidden">
-                      {z.single ? fmtPace(lo) : `${fmtPace(lo)}–${fmtPace(hi)}`} /{unit}
-                    </span>
+                  {/* Mobile: one combined pace cell */}
+                  <span className="text-right font-mono text-sm font-semibold text-ink sm:hidden">
+                    {z.fast ? `${z.slow}–${z.fast}` : z.slow} /{unit}
+                  </span>
 
-                    {/* Desktop: slow / fast columns */}
-                    <span className="hidden font-mono text-sm font-semibold text-ink sm:block">
-                      {fmtPace(lo)} /{unit}
-                    </span>
-                    <span className="hidden font-mono text-sm font-semibold text-ink sm:block">
-                      {z.single ? '' : `${fmtPace(hi)} /${unit}`}
-                    </span>
+                  {/* Desktop: slow / fast columns */}
+                  <span className="hidden font-mono text-sm font-semibold text-ink sm:block">
+                    {z.slow} /{unit}
+                  </span>
+                  <span className="hidden font-mono text-sm font-semibold text-ink sm:block">
+                    {z.fast && `${z.fast} /${unit}`}
+                  </span>
 
-                    <p className="col-span-2 text-xs leading-relaxed text-ink-2 sm:col-span-1">
-                      {z.desc}
-                    </p>
-                  </div>
-                )
-              })}
+                  <p className="col-span-2 text-xs leading-relaxed text-ink-2 sm:col-span-1">
+                    {z.desc}
+                  </p>
+                </div>
+              ))}
             </div>
           </Card>
         </div>
