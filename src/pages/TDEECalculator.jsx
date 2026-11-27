@@ -61,7 +61,7 @@ const OPTION_BASE =
 const OPTION_ACTIVE = 'border-accent bg-accent/10 text-ink'
 const OPTION_IDLE = 'border-line bg-panel text-ink-2 hover:border-ink-3'
 
-export default function TDEECalculator() {
+export default function TDEECalculator({ title }) {
   const [weight, setWeight]   = useState('')
   const [height, setHeight]   = useState('')
   const [age, setAge]         = useState('')
@@ -102,7 +102,7 @@ export default function TDEECalculator() {
   return (
     <div>
       <PageHeader
-        title="TDEE Calculator"
+        title={title}
         description="Total Daily Energy Expenditure — know your calories to fuel training, recovery, and your goals."
       />
 

@@ -1,22 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Routes, Route, NavLink, useLocation } from 'react-router-dom'
-import PaceGenerator from './pages/PaceGenerator.jsx'
-import HeartRateZones from './pages/HeartRateZones.jsx'
-import TrainingPlan from './pages/TrainingPlan.jsx'
-import TDEECalculator from './pages/TDEECalculator.jsx'
-import FuelingCalculator from './pages/FuelingCalculator.jsx'
-import StravaStats from './pages/StravaStats.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import { TOOLS } from './tools.js'
 
-const NAV_ITEMS = [
-  { to: '/',           label: 'Dashboard',       icon: '⬡', end: true },
-  { to: '/pace',       label: 'Pace Generator',  icon: '⏱' },
-  { to: '/heart-rate', label: 'Heart Rate Zones',icon: '♥' },
-  { to: '/tdee',       label: 'TDEE Calculator', icon: '🔥' },
-  { to: '/fueling',    label: 'Fueling Calculator', icon: '⛽' },
-  { to: '/training',   label: 'Training Plan',   icon: '📋' },
-  { to: '/strava',     label: 'Strava Stats',    icon: '⚡' },
-]
+const HOME = { path: '/', title: 'Dashboard', icon: '⬡', end: true }
+const NAV_ITEMS = [HOME, ...TOOLS]
 
 function Brand({ onClose }) {
   return (
@@ -107,8 +95,8 @@ export default function App() {
           </div>
           {NAV_ITEMS.map((item) => (
             <NavLink
-              key={item.to}
-              to={item.to}
+              key={item.path}
+              to={item.path}
               end={item.end}
               className={({ isActive }) =>
                 `relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition ${
@@ -119,7 +107,7 @@ export default function App() {
               }
             >
               <span className="w-5 text-center text-base">{item.icon}</span>
-              <span>{item.label}</span>
+              <span>{item.title}</span>
             </NavLink>
           ))}
         </nav>
@@ -138,13 +126,10 @@ export default function App() {
           className="relative z-10 mx-auto w-full max-w-[900px] animate-fade-up px-4 py-8 sm:px-6 lg:px-10 lg:py-10"
         >
           <Routes>
-            <Route path="/"           element={<Dashboard />} />
-            <Route path="/pace"       element={<PaceGenerator />} />
-            <Route path="/heart-rate" element={<HeartRateZones />} />
-            <Route path="/training"   element={<TrainingPlan />} />
-            <Route path="/tdee"       element={<TDEECalculator />} />
-            <Route path="/fueling"    element={<FuelingCalculator />} />
-            <Route path="/strava"     element={<StravaStats />} />
+            <Route path={HOME.path} element={<Dashboard />} />
+            {TOOLS.map(({ path, Page, title, icon }) => (
+              <Route key={path} path={path} element={<Page title={title} icon={icon} />} />
+            ))}
           </Routes>
         </div>
       </main>

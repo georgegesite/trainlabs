@@ -24,7 +24,7 @@ function estimateHRmax(age) {
   return Math.round(211 - 0.64 * age)
 }
 
-export default function HeartRateZones() {
+export default function HeartRateZones({ title }) {
   const [age, setAge]           = useState('')
   const [hrMax, setHrMax]       = useState('')
   const [useEstimate, setUseEstimate] = useState(true)
@@ -52,7 +52,7 @@ export default function HeartRateZones() {
   return (
     <div>
       <PageHeader
-        title="Heart Rate Zones"
+        title={title}
         description="Use this simple calculator to estimate your heart rate training zones based on your age, or enter your exact maximal heart rate if you know it."
       />
 
