@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@theme {
+@theme static {
   /* Colors */
   --color-base: #0b0e13;
   --color-surface: #121720;
@@ -14,6 +14,10 @@
   --color-warn: #f59e0b;
   --color-danger: #ef4444;
   --color-blue: #3b82f6;
+  --color-red-soft: #f87171;
+  --color-orange: #fb923c;
+  --color-amber: #fbbf24;
+  --color-strava: #fc4c02;
 
   /* Typography */
   --font-display: 'Barlow Condensed', sans-serif;

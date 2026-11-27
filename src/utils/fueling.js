@@ -61,6 +61,17 @@ const CARB_FRACTIONS = {
 
 const POOL_CARB = { easy: 0, moderate: 15, hard: 30 }
 
+const SWIM_FEED_GUIDANCE = {
+  pool: {
+    block: 'Feed at the wall between sets.',
+    session: 'No intake while swimming. Take Rest-interval feeds at the wall between sets, and fuel before and after.',
+  },
+  'open-water': {
+    block: 'Feed at the pontoon or boat.',
+    session: 'Feeds happen at a pontoon or support boat; practise grabbing and consuming them.',
+  },
+}
+
 const FLUID_DEFAULTS = {
   cycling: { easy: 400, moderate: 600, hard: 800 },
   running: { easy: 400, moderate: 550, hard: 700 },
@@ -228,7 +239,7 @@ function buildBlocks({ durationHours, carbPerHour, sodiumPerHour, fluidPerHour }
   return blocks
 }
 
-function blockNote(block, plan) {
+function blockNote(block, plan, swimGuidance) {
   const notes = []
 
   if (block.index === 1 && plan.carb.perHour > 0 && plan.sport !== 'swimming') {
@@ -240,11 +251,8 @@ function blockNote(block, plan) {
   if (plan.carb.perHour === 0) {
     notes.push('No carbohydrate needed.')
   }
-  if (plan.swimType === 'pool' && plan.carb.perHour > 0) {
-    notes.push('Feed at the wall between sets.')
-  }
-  if (plan.swimType === 'open-water' && plan.carb.perHour > 0) {
-    notes.push('Feed at the pontoon or boat.')
+  if (swimGuidance && plan.carb.perHour > 0) {
+    notes.push(swimGuidance.block)
   }
   if (plan.carb.perHour >= 60) {
     notes.push('Use glucose + fructose.')
@@ -253,7 +261,7 @@ function blockNote(block, plan) {
   return notes.join(' ')
 }
 
-function buildNotes(plan) {
+function buildNotes(plan, swimGuidance) {
   const notes = []
 
   if (plan.sport === 'cycling') {
@@ -262,13 +270,8 @@ function buildNotes(plan) {
   if (plan.sport === 'running') {
     notes.push('Gels, chews and drink are easier to tolerate than solids while running.')
   }
-  if (plan.swimType === 'pool') {
-    notes.push(
-      'No intake while swimming. Take Rest-interval feeds at the wall between sets, and fuel before and after.'
-    )
-  }
-  if (plan.swimType === 'open-water') {
-    notes.push('Feeds happen at a pontoon or support boat; practise grabbing and consuming them.')
+  if (swimGuidance) {
+    notes.push(swimGuidance.session)
   }
 
   notes.push('Pre-session food (1–3 h before) is not included in these hourly totals.')
@@ -328,6 +331,7 @@ export function buildFuelingPlan(input) {
   if (error) throw new FuelingValidationError(error)
 
   const profile = swimType ?? sport
+  const swimGuidance = swimType ? SWIM_FEED_GUIDANCE[swimType] : null
   const carb = carbFor(profile, durationHours, effort)
   const fluidDefault = FLUID_DEFAULTS[profile][effort]
   const fluidPerHour = sweatRate != null ? Math.round(sweatRate * 1000) : fluidDefault
@@ -380,8 +384,8 @@ export function buildFuelingPlan(input) {
     sources: SOURCES,
   }
 
-  plan.blocks = plan.blocks.map((block) => ({ ...block, note: blockNote(block, plan) }))
-  plan.notes = buildNotes(plan)
+  plan.blocks = plan.blocks.map((block) => ({ ...block, note: blockNote(block, plan, swimGuidance) }))
+  plan.notes = buildNotes(plan, swimGuidance)
   plan.warnings = buildWarnings(plan)
 
   return plan
