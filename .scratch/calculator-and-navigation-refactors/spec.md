@@ -1,6 +1,6 @@
 # TrainLab calculator and navigation refactors
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -73,3 +73,7 @@ Give Fueling plan generation, tool registration, race-result calculation, and ca
 ## Further Notes
 
 Start with the Fueling plan module. The mixed-swim-setting defect is already reproducible at the plan interface, and the accepted Fueling Calculator spec provides examples that can verify the fix alongside the existing valid behavior. [Fueling Calculator spec](../fueling-calculator/spec.md)
+
+## Resolution
+
+All four implementation tickets are resolved on the integration branch. Standards and spec review findings were addressed in `4fb94d5` and integrated in `653977f`. The production build, browser checks against production preview, direct Fueling plan checks, and exact Daniels table comparison passed.
