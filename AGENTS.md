@@ -17,7 +17,7 @@ TrainLab — React SPA (Vite + Tailwind CSS v4, JSX, react-router-dom) for athle
 
 ## Conventions
 
-- Adding a page requires two edits in `src/App.jsx`: an entry in `NAV_ITEMS` (sidebar) **and** a `<Route>` in `<Routes>`.
+- Adding a tool page requires one entry in `TOOLS` in `src/tools.js` with its path, page component, title, icon, and Dashboard card details. Use the registered `title` prop for the page heading. Registration order controls both navigation views.
 - The app shell is responsive: the desktop sidebar becomes a slide-over drawer below `lg`, with a fixed top bar. Route changes close the drawer via an effect in `App.jsx` — preserve that behavior when editing navigation.
 - Routing uses `BrowserRouter` (see `src/main.jsx`), so any deployed host must serve `index.html` as a fallback for non-root paths. No `vercel.json` or similar config is checked in to guarantee this.
 - Domain/lookup data lives in `src/utils/jackDaniels.js`: the Daniels training-pace table is transcribed from the book, with each row `[vdot, E_lo, E_hi, M, T, I, R]` in **seconds per km**. Treat these values as exact source data — don't compress, reformat, or "round" rows.
