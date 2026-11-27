@@ -37,7 +37,7 @@ function Metric({ label, value, unit, color, children }) {
   )
 }
 
-export default function FuelingCalculator() {
+export default function FuelingCalculator({ title }) {
   const [sport, setSport] = useState('cycling')
   const [swimType, setSwimType] = useState('pool')
   const [duration, setDuration] = useState('')
@@ -73,7 +73,7 @@ export default function FuelingCalculator() {
   return (
     <div>
       <PageHeader
-        title="Fueling Calculator"
+        title={title}
         description="Hour-by-hour carbohydrate, sodium and fluid targets for cycling, running or swimming."
       />
 

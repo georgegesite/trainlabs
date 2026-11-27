@@ -1,15 +1,15 @@
 import ComingSoonCard from '../components/ComingSoonCard.jsx'
 import { PageHeader } from '../components/ui.jsx'
 
-export default function TrainingPlan() {
+export default function TrainingPlan({ title, icon }) {
   return (
     <div>
       <PageHeader
-        title="Training Plan"
+        title={title}
         description="Structured weekly plans tailored to your goal race and current fitness."
       />
       <ComingSoonCard
-        icon="📋"
+        icon={icon}
         title="Training Plan Generator"
         features={[
           'Goal race selector (5K, 10K, HM, Marathon, Sprint Tri, Olympic, 70.3)',
