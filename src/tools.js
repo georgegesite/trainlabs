@@ -12,7 +12,7 @@ export const TOOLS = [
     icon: '⏱',
     title: 'Pace Generator',
     description: "Jack Daniels' formula — VDOT-based training paces for every intensity zone.",
-    color: '#00e5a0',
+    color: 'var(--color-accent)',
   },
   {
     path: '/heart-rate',
@@ -20,7 +20,7 @@ export const TOOLS = [
     icon: '♥',
     title: 'Heart Rate Zones',
     description: 'MyProCoach HR Zones for personalised aerobic & anaerobic zones.',
-    color: '#f87171',
+    color: 'var(--color-red-soft)',
   },
   {
     path: '/tdee',
@@ -28,7 +28,7 @@ export const TOOLS = [
     icon: '🔥',
     title: 'TDEE Calculator',
     description: 'Total Daily Energy Expenditure — fuelling your training and recovery.',
-    color: '#fb923c',
+    color: 'var(--color-orange)',
   },
   {
     path: '/fueling',
@@ -36,7 +36,7 @@ export const TOOLS = [
     icon: '⛽',
     title: 'Fueling Calculator',
     description: 'Hour-by-hour carbohydrate, sodium and fluid targets for cycling, running and swimming.',
-    color: '#3b82f6',
+    color: 'var(--color-blue)',
   },
   {
     path: '/training',
@@ -44,7 +44,7 @@ export const TOOLS = [
     icon: '📋',
     title: 'Training Plan',
     description: 'Structured weekly plans tailored to your goal race and fitness level.',
-    color: '#fbbf24',
+    color: 'var(--color-amber)',
     badge: 'Coming Soon',
   },
   {
@@ -53,7 +53,7 @@ export const TOOLS = [
     icon: '⚡',
     title: 'Strava Stats',
     description: 'Connect your Strava account and visualise your training load over time.',
-    color: '#fc4c02',
+    color: 'var(--color-strava)',
     badge: 'Coming Soon',
   },
 ]
