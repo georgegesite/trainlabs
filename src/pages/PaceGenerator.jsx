@@ -19,7 +19,7 @@ const ZONE_TEXT = [
   'text-[#f87171]',
 ]
 
-export default function PaceGenerator() {
+export default function PaceGenerator({ title }) {
   const [distance, setDistance] = useState('5K')
   const [timeInput, setTimeInput] = useState('')
   const [unit, setUnit] = useState('km')
@@ -47,7 +47,7 @@ export default function PaceGenerator() {
   return (
     <div>
       <PageHeader
-        title="Pace Generator"
+        title={title}
         description="Enter a recent race result to calculate your VDOT and Jack Daniels training paces."
       />
 

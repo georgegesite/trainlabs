@@ -1,15 +1,15 @@
 import ComingSoonCard from '../components/ComingSoonCard.jsx'
 import { PageHeader } from '../components/ui.jsx'
 
-export default function StravaStats() {
+export default function StravaStats({ title, icon }) {
   return (
     <div>
       <PageHeader
-        title="Strava Stats"
+        title={title}
         description="Connect Strava to visualise your training load, trends, and performance over time."
       />
       <ComingSoonCard
-        icon="⚡"
+        icon={icon}
         title="Strava Integration"
         features={[
           'OAuth2 connect with Strava',
