@@ -1,6 +1,6 @@
 # TrainLab TDEE, mobile navigation, and Fueling plan display
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -64,3 +64,6 @@ Give each behavior one owner. The TDEE result module validates the calculated en
 
 The three changes can be delivered independently. The architecture review recommends TDEE first because it has a reproducible output defect and a calculation seam that can be checked directly.
 
+## Resolution
+
+All three implementation tickets are resolved on the integration branch. The standards and spec review findings were addressed in e3ac667 and merged in 878f4a8. The production build, direct TDEE calculation checks, and Chromium checks against production preview passed.
