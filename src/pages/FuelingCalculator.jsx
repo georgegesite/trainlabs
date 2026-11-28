@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import CalculatorForm from '../components/CalculatorForm.jsx'
+import FuelingPlanDisplay from '../components/FuelingPlanDisplay.jsx'
 import {
   DEFAULT_SODIUM_CONCENTRATION,
   EFFORTS,
@@ -13,6 +14,7 @@ import {
   buildFuelingPlan,
   formatDuration,
 } from '../utils/fueling.js'
+import { formatFuelingPlanDisplay } from '../utils/fuelingPlanDisplay.js'
 import {
   Card,
   Field,
@@ -22,11 +24,6 @@ import {
   SegmentedControl,
   TextInput,
 } from '../components/ui.jsx'
-
-const litresFormatter = new Intl.NumberFormat('en', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 2,
-})
 
 function readOptionalNumber(input) {
   return input.value === '' && !input.validity.badInput ? null : input.valueAsNumber
@@ -53,7 +50,7 @@ export default function FuelingCalculator({ title }) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [results, setResults] = useState(null)
   const [error, setError] = useState('')
-  const fluidTotalLitres = results && litresFormatter.format(results.fluid.total / 1000)
+  const planDisplay = results && formatFuelingPlanDisplay(results)
 
   function calculate(form) {
     const { duration, sweatRate, sweatSodium } = form.elements
@@ -246,7 +243,7 @@ export default function FuelingCalculator({ title }) {
               color="text-blue"
             >
               <div className="text-xs text-ink-3">
-                {fluidTotalLitres} L total
+                {planDisplay.fluidTotalLitres} total
               </div>
               <div className="text-xs text-ink-3">
                 {results.fluid.measured ? 'From your sweat test' : 'Population default'}
@@ -272,119 +269,7 @@ export default function FuelingCalculator({ title }) {
             </div>
           )}
 
-          <Card>
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <Label>Hour-by-hour plan</Label>
-              <span className="text-xs text-ink-3">
-                {results.blocks.length} hour block{results.blocks.length === 1 ? '' : 's'}
-              </span>
-            </div>
-
-            <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">
-                  Hourly carbohydrate, sodium and fluid targets
-                </caption>
-                <thead>
-                  <tr className="border-b border-line">
-                    {['Hour', 'Carbs', 'Sodium', 'Fluid', 'Notes'].map((heading) => (
-                      <th
-                        key={heading}
-                        scope="col"
-                        className="pb-2 pr-3 text-left font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2 last:pr-0"
-                      >
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {results.blocks.map((block) => (
-                    <tr key={block.index}>
-                      <td className="py-2.5 pr-3 align-top">
-                        <div className="font-display text-sm font-bold text-ink">{block.label}</div>
-                        <div className="text-[11px] text-ink-3">{block.time}</div>
-                      </td>
-                      <td className="py-2.5 pr-3 align-top text-ink">{block.carb} g</td>
-                      <td className="py-2.5 pr-3 align-top text-ink">{block.sodium} mg</td>
-                      <td className="py-2.5 pr-3 align-top text-ink">{block.fluid} ml</td>
-                      <td className="py-2.5 align-top text-xs leading-relaxed text-ink-3">
-                        {block.note || '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-line">
-                    <td className="pt-2.5 pr-3 font-display text-sm font-bold text-ink">
-                      Session total
-                    </td>
-                    <td className="pt-2.5 pr-3 font-semibold text-ink">{results.carb.total} g</td>
-                    <td className="pt-2.5 pr-3 font-semibold text-ink">{results.sodium.total} mg</td>
-                    <td className="pt-2.5 pr-3 font-semibold text-ink">{results.fluid.total} ml</td>
-                    <td className="pt-2.5 text-xs text-ink-3">
-                      {fluidTotalLitres} L fluid
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            <div className="flex flex-col gap-2.5 sm:hidden">
-              {results.blocks.map((block) => (
-                <div key={block.index} className="rounded-lg border border-line bg-panel p-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <div className="font-display text-sm font-bold text-ink">{block.label}</div>
-                      <div className="text-[11px] text-ink-3">{block.time}</div>
-                    </div>
-                    {block.hours < 1 && (
-                      <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-ink-3">
-                        Partial
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {[
-                      { label: 'Carbs', value: `${block.carb} g` },
-                      { label: 'Sodium', value: `${block.sodium} mg` },
-                      { label: 'Fluid', value: `${block.fluid} ml` },
-                    ].map((metric) => (
-                      <div key={metric.label}>
-                        <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">
-                          {metric.label}
-                        </div>
-                        <div className="text-sm font-semibold text-ink">{metric.value}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {block.note && (
-                    <p className="mt-2 text-[11px] leading-relaxed text-ink-3">{block.note}</p>
-                  )}
-                </div>
-              ))}
-
-              <div className="rounded-lg border border-accent/30 bg-accent/5 p-3">
-                <div className="font-display text-sm font-bold text-accent">Session total</div>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {[
-                    { label: 'Carbs', value: `${results.carb.total} g` },
-                    { label: 'Sodium', value: `${results.sodium.total} mg` },
-                    { label: 'Fluid', value: `${fluidTotalLitres} L` },
-                  ].map((metric) => (
-                    <div key={metric.label}>
-                      <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">
-                        {metric.label}
-                      </div>
-                      <div className="text-sm font-semibold text-ink">{metric.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Card>
+          <FuelingPlanDisplay {...planDisplay} />
 
           <Card>
             <Label className="mb-3">Plan notes</Label>
