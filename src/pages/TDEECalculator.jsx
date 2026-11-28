@@ -10,6 +10,7 @@ import {
   Select,
   TextInput,
 } from '../components/ui.jsx'
+import { calculateTdeeResult, GOALS } from '../utils/tdeeResult.js'
 
 /**
  * TDEE Calculator
@@ -26,33 +27,10 @@ const ACTIVITY_LEVELS = [
   { value: 1.9,   label: 'Extra Active',      desc: 'Very hard exercise + physical job' },
 ]
 
-const GOALS = [
-  { id: 'cut',      label: '🔻 Cut',         adj: -500, desc: 'Lose ~0.5kg/week' },
-  { id: 'maintain', label: '⚖️ Maintain',    adj: 0,    desc: 'Maintain weight' },
-  { id: 'bulk',     label: '📈 Bulk',        adj: 300,  desc: 'Lean gain ~0.25kg/week' },
-  { id: 'perf',     label: '⚡ Performance', adj: 200,  desc: 'Optimise for endurance' },
-]
-
-function calcBMR(weight, height, age, sex) {
-  // Mifflin-St Jeor
-  const base = 10 * weight + 6.25 * height - 5 * age
-  return sex === 'male' ? base + 5 : base - 161
-}
-
-function calcMacros(calories, goal) {
-  // Endurance athlete macro ratios
-  const ratios = {
-    cut:      { p: 0.35, f: 0.25, c: 0.40 },
-    maintain: { p: 0.25, f: 0.25, c: 0.50 },
-    bulk:     { p: 0.25, f: 0.25, c: 0.50 },
-    perf:     { p: 0.20, f: 0.25, c: 0.55 },
-  }
-  const r = ratios[goal]
-  return {
-    protein: Math.round((calories * r.p) / 4),
-    fat:     Math.round((calories * r.f) / 9),
-    carbs:   Math.round((calories * r.c) / 4),
-  }
+const MACRO_COLORS = {
+  carbs: 'var(--color-amber)',
+  protein: '#34d399',
+  fat: 'var(--color-orange)',
 }
 
 const OPTION_BASE =
@@ -72,30 +50,9 @@ export default function TDEECalculator({ title }) {
   const [error, setError]     = useState('')
 
   function calculate() {
-    setError('')
-    let wKg, hCm
-
-    if (unit === 'metric') {
-      wKg = parseFloat(weight)
-      hCm = parseFloat(height)
-    } else {
-      wKg = parseFloat(weight) * 0.453592      // lbs → kg
-      hCm = parseFloat(height) * 2.54          // inches → cm
-    }
-
-    const a = parseInt(age)
-
-    if (!wKg || wKg < 30 || wKg > 300) { setError('Enter a valid weight.'); return }
-    if (!hCm || hCm < 100 || hCm > 250) { setError('Enter a valid height.'); return }
-    if (!a || a < 15 || a > 100)         { setError('Enter a valid age.'); return }
-
-    const bmr  = calcBMR(wKg, hCm, a, sex)
-    const tdee = Math.round(bmr * activity)
-    const goalObj = GOALS.find(g => g.id === goal)
-    const targetCal = tdee + goalObj.adj
-    const macros = calcMacros(targetCal, goal)
-
-    setResults({ bmr: Math.round(bmr), tdee, targetCal, macros, goalLabel: goalObj.label })
+    const { result, error } = calculateTdeeResult({ weight, height, age, sex, activity, goal, unit })
+    setError(error ?? '')
+    if (result) setResults(result)
   }
 
   return (
@@ -226,32 +183,28 @@ export default function TDEECalculator({ title }) {
           <Card>
             <Label className="mb-4">Recommended Macros</Label>
             <div className="flex flex-col gap-3.5">
-              {[
-                { name: 'Carbs',   g: results.macros.carbs,   color: '#fbbf24', pct: results.macros.carbs * 4 },
-                { name: 'Protein', g: results.macros.protein, color: '#34d399', pct: results.macros.protein * 4 },
-                { name: 'Fat',     g: results.macros.fat,     color: '#fb923c', pct: results.macros.fat * 9 },
-              ].map(m => {
-                const pctLabel = Math.round(m.pct / results.targetCal * 100)
+              {results.macros.map(({ id, name, grams, percent }) => {
+                const color = MACRO_COLORS[id]
                 return (
                   <div
-                    key={m.name}
+                    key={id}
                     className="grid grid-cols-[64px_1fr_auto] items-center gap-3"
                   >
                     <div
                       className="font-display text-sm font-bold tracking-[0.04em]"
-                      style={{ color: m.color }}
+                      style={{ color }}
                     >
-                      {m.name}
+                      {name}
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-panel">
                       <div
                         className="h-full rounded-full transition-[width] duration-700"
-                        style={{ width: `${pctLabel}%`, backgroundColor: m.color }}
+                        style={{ width: `${percent}%`, backgroundColor: color }}
                       />
                     </div>
                     <div className="text-sm text-ink">
-                      <strong>{m.g}g</strong>
-                      <span className="ml-1 text-xs text-ink-3">{pctLabel}%</span>
+                      <strong>{grams}g</strong>
+                      <span className="ml-1 text-xs text-ink-3">{percent}%</span>
                     </div>
                   </div>
                 )
