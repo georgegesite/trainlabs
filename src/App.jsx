@@ -45,11 +45,24 @@ export default function App() {
   const closeButtonRef = useRef(null)
   const sidebarRef = useRef(null)
   const mainRef = useRef(null)
-  const restoreOpener = useRef(false)
+  const dismissalFocus = useRef(null)
   const focusDesktopLink = useRef(false)
 
   function dismissDrawer() {
-    restoreOpener.current = true
+    dismissalFocus.current = openerRef.current
+    setOpenedFor(null)
+  }
+
+  function handleCurrentToolSelection(event) {
+    if (
+      !menuOpen ||
+      event.defaultPrevented ||
+      event.currentTarget.pathname !== pathname ||
+      event.button !== 0 ||
+      event.metaKey || event.altKey || event.ctrlKey || event.shiftKey
+    ) return
+
+    dismissalFocus.current = mainRef.current
     setOpenedFor(null)
   }
 
@@ -63,7 +76,8 @@ export default function App() {
 
     if (event.key === 'Tab') {
       const first = closeButtonRef.current
-      const last = event.currentTarget.querySelector('nav a:last-child')
+      const links = event.currentTarget.querySelectorAll('nav a[href]')
+      const last = links.item(links.length - 1) ?? first
 
       if (event.shiftKey && event.target === first) {
         event.preventDefault()
@@ -96,9 +110,11 @@ export default function App() {
   }, [])
 
   useLayoutEffect(() => {
-    if (openedFor !== null && openedFor !== pathname) {
-      setOpenedFor(null)
-      mainRef.current.focus()
+    const pathChanged = openedFor !== null && openedFor !== pathname
+    if (pathChanged || dismissalFocus.current === mainRef.current) {
+      if (pathChanged) setOpenedFor(null)
+      mainRef.current.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
     } else if (isDesktop) {
       if (openedFor !== null) setOpenedFor(null)
       if (focusDesktopLink.current) {
@@ -106,10 +122,10 @@ export default function App() {
         const link = sidebar.querySelector('a[aria-current="page"]') ?? sidebar.querySelector('a')
         link.focus()
       }
-    } else if (restoreOpener.current) {
-      openerRef.current.focus()
+    } else if (dismissalFocus.current) {
+      dismissalFocus.current.focus()
     }
-    restoreOpener.current = false
+    dismissalFocus.current = null
     focusDesktopLink.current = false
   }, [isDesktop, openedFor, pathname])
 
@@ -184,6 +200,7 @@ export default function App() {
               key={item.path}
               to={item.path}
               end={item.end}
+              onClick={handleCurrentToolSelection}
               className={({ isActive }) =>
                 `relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition ${
                   isActive

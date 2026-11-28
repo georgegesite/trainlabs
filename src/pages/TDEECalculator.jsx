@@ -29,7 +29,7 @@ const ACTIVITY_LEVELS = [
 
 const MACRO_COLORS = {
   carbs: 'var(--color-amber)',
-  protein: '#34d399',
+  protein: 'var(--color-green)',
   fat: 'var(--color-orange)',
 }
 
