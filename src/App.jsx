@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import Dashboard from './pages/Dashboard.jsx'
 import { TOOLS } from './tools.js'
 
 const HOME = { path: '/', title: 'Dashboard', icon: '⬡', end: true }
 const NAV_ITEMS = [HOME, ...TOOLS]
+const DESKTOP_QUERY = '(min-width: 64rem)' // Tailwind's lg breakpoint
 
-function Brand({ onClose }) {
+function Brand({ closeButtonRef, onClose }) {
   return (
     <div className="flex items-center gap-3 border-b border-line px-5 pb-5 pt-6">
       <span className="text-[28px] leading-none text-accent drop-shadow-[0_0_8px_rgba(0,229,160,0.35)]">
@@ -23,9 +24,10 @@ function Brand({ onClose }) {
       {onClose && (
         <button
           type="button"
+          ref={closeButtonRef}
           onClick={onClose}
           aria-label="Close navigation"
-          className="rounded-md p-1.5 text-lg leading-none text-ink-2 transition hover:bg-panel hover:text-ink lg:hidden"
+          className="rounded-md p-1.5 text-lg leading-none text-ink-2 transition hover:bg-panel hover:text-ink"
         >
           ✕
         </button>
@@ -35,30 +37,106 @@ function Brand({ onClose }) {
 }
 
 export default function App() {
-  const location = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  const [openedFor, setOpenedFor] = useState(null)
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches)
+  const menuOpen = !isDesktop && openedFor === pathname
+  const openerRef = useRef(null)
+  const closeButtonRef = useRef(null)
+  const sidebarRef = useRef(null)
+  const mainRef = useRef(null)
+  const restoreOpener = useRef(false)
+  const focusDesktopLink = useRef(false)
 
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => {
-    setMenuOpen(false)
-  }, [location.pathname])
+  function dismissDrawer() {
+    restoreOpener.current = true
+    setOpenedFor(null)
+  }
 
-  // Lock background scrolling while the drawer is open.
+  function handleDrawerKeyDown(event) {
+    if (!menuOpen) return
+
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      dismissDrawer()
+    }
+
+    if (event.key === 'Tab') {
+      const first = closeButtonRef.current
+      const last = event.currentTarget.querySelector('nav a:last-child')
+
+      if (event.shiftKey && event.target === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && event.target === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+  }
+
+  function keepDrawerFocus(event) {
+    if (menuOpen && !event.currentTarget.contains(document.activeElement)) {
+      closeButtonRef.current.focus()
+    }
+  }
+
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
+    const media = window.matchMedia(DESKTOP_QUERY)
+    const updateLayout = () => {
+      // Capture focus before the mobile buttons disappear from the layout.
+      const focused = document.activeElement
+      focusDesktopLink.current = media.matches &&
+        (focused === openerRef.current || focused === closeButtonRef.current)
+      setIsDesktop(media.matches)
+    }
+    updateLayout()
+    media.addEventListener('change', updateLayout)
+    return () => media.removeEventListener('change', updateLayout)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (openedFor !== null && openedFor !== pathname) {
+      setOpenedFor(null)
+      mainRef.current.focus()
+    } else if (isDesktop) {
+      if (openedFor !== null) setOpenedFor(null)
+      if (focusDesktopLink.current) {
+        const sidebar = sidebarRef.current
+        const link = sidebar.querySelector('a[aria-current="page"]') ?? sidebar.querySelector('a')
+        link.focus()
+      }
+    } else if (restoreOpener.current) {
+      openerRef.current.focus()
+    }
+    restoreOpener.current = false
+    focusDesktopLink.current = false
+  }, [isDesktop, openedFor, pathname])
+
+  useLayoutEffect(() => {
+    if (!menuOpen) return
+
+    closeButtonRef.current.focus()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
     }
   }, [menuOpen])
 
   return (
     <div className="flex min-h-full">
       {/* Mobile top bar */}
-      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur lg:hidden">
+      <header
+        inert={menuOpen ? '' : undefined}
+        className={`fixed inset-x-0 top-0 z-30 h-14 items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur ${isDesktop ? 'hidden' : 'flex'}`}
+      >
         <button
           type="button"
-          onClick={() => setMenuOpen(true)}
+          ref={openerRef}
+          onClick={() => setOpenedFor(pathname)}
           aria-label="Open navigation"
+          aria-controls="app-navigation"
           aria-expanded={menuOpen}
           className="rounded-md p-2 text-ink-2 transition hover:bg-panel hover:text-ink"
         >
@@ -76,18 +154,26 @@ export default function App() {
       {menuOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setMenuOpen(false)}
+          onClick={dismissDrawer}
           aria-hidden="true"
         />
       )}
 
       {/* Sidebar / mobile drawer */}
       <aside
+        id="app-navigation"
+        ref={sidebarRef}
+        inert={!isDesktop && !menuOpen ? '' : undefined}
+        role={menuOpen ? 'dialog' : undefined}
+        aria-modal={menuOpen ? true : undefined}
+        aria-label={menuOpen ? 'Navigation' : undefined}
+        onClick={keepDrawerFocus}
+        onKeyDown={handleDrawerKeyDown}
         className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-y-auto border-r border-line bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:shrink-0 lg:translate-x-0 ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <Brand onClose={() => setMenuOpen(false)} />
+        <Brand closeButtonRef={closeButtonRef} onClose={isDesktop ? undefined : dismissDrawer} />
 
         <nav className="flex flex-1 flex-col gap-0.5 p-3">
           <div className="px-2 pb-2 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-ink-3">
@@ -119,10 +205,15 @@ export default function App() {
       </aside>
 
       {/* Main content */}
-      <main className="min-w-0 flex-1 pt-14 lg:pt-0">
+      <main
+        ref={mainRef}
+        tabIndex={-1}
+        inert={menuOpen ? '' : undefined}
+        className="min-w-0 flex-1 pt-14 lg:pt-0"
+      >
         <div aria-hidden="true" className="grid-texture pointer-events-none fixed inset-0 z-0" />
         <div
-          key={location.pathname}
+          key={pathname}
           className="relative z-10 mx-auto w-full max-w-[900px] animate-fade-up px-4 py-8 sm:px-6 lg:px-10 lg:py-10"
         >
           <Routes>
